@@ -41,6 +41,9 @@ static char *resources[][2]=
  /* Short product description */
  {
   "PRODUCT",
+  #if defined(__APPLE__) && defined(__aarch64__)
+  "ARJ Apple Silicon ARM64"
+  #else
   "ARJ"
   #if TARGET==OS2
    "/2"
@@ -50,6 +53,7 @@ static char *resources[][2]=
     "-"
    #endif
    "32"
+  #endif
   #endif
  },
  /* Platform */

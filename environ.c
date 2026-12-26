@@ -58,7 +58,7 @@
   #include <sys/ioctl.h>
   #include <sys/statfs.h>
   #include <sys/statvfs.h>
- #elif defined(__FreeBSD__)||defined(__NetBSD__)
+ #elif defined(__FreeBSD__)||defined(__NetBSD__)||defined(__APPLE__)
   #include <sys/param.h>
   #include <sys/mount.h>
  #elif defined(__QNXNTO__)
@@ -2309,7 +2309,11 @@ unsigned long file_getfree(char *name)
 
    if(statfs(name, &sfs)==-1)
     return(LONG_MAX);
-   return((LONG_MAX/512<sfs.f_bavail)?LONG_MAX:sfs.f_bavail*512);
+   #ifdef __APPLE__
+    return((LONG_MAX/sfs.f_bsize<sfs.f_bavail)?LONG_MAX:sfs.f_bavail*sfs.f_bsize);
+   #else
+    return((LONG_MAX/512<sfs.f_bavail)?LONG_MAX:sfs.f_bavail*512);
+   #endif
   #endif
  #endif
 }

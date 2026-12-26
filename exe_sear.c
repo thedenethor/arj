@@ -24,6 +24,10 @@ DEBUGHDR(__FILE__)                      /* Debug information block */
 #define MN_SFXV                    3
 #define MN_SFXSTUB                 4
 
+#ifdef __APPLE__
+ #include <mach-o/loader.h>
+#endif
+
 /* Define the ELF magic numbers if not defined yet */
 
 #if defined(ELF_EXECUTABLES)&&!defined(ELFMAG)
@@ -103,7 +107,13 @@ static unsigned long get_exe_size(FILE *stream)
  #else
   unsigned long result=EXESIZE_ARJSFX;
  #endif
- #ifndef ELF_EXECUTABLES
+ #ifdef __APPLE__
+  struct mach_header_64 mh;
+  struct load_command lc;
+  struct segment_command_64 seg;
+  long lc_pos;
+  uint32_t i;
+ #elif !defined(ELF_EXECUTABLES)
   unsigned int remainder, blocks;
  #else
   Elf32_Ehdr ehdr;
@@ -113,7 +123,29 @@ static unsigned long get_exe_size(FILE *stream)
   unsigned int i;
  #endif
 
- #ifndef ELF_EXECUTABLES                /* Presume standard DOS or OS/2 EXE */
+ #ifdef __APPLE__                       /* Mach-O: end of the last segment */
+  fseek(stream, 0L, SEEK_SET);
+  if(fread(&mh, 1, sizeof(mh), stream)!=sizeof(mh)||mh.magic!=MH_MAGIC_64)
+   return(0);
+  result=0;
+  lc_pos=sizeof(mh);
+  for(i=0; i<mh.ncmds; i++)
+  {
+   fseek(stream, lc_pos, SEEK_SET);
+   if(fread(&lc, 1, sizeof(lc), stream)!=sizeof(lc))
+    return(0);
+   if(lc.cmd==LC_SEGMENT_64)
+   {
+    fseek(stream, lc_pos, SEEK_SET);
+    if(fread(&seg, 1, sizeof(seg), stream)!=sizeof(seg))
+     return(0);
+    if(seg.fileoff+seg.filesize>result)
+     result=seg.fileoff+seg.filesize;
+   }
+   lc_pos+=lc.cmdsize;
+  }
+  return(result);
+ #elif !defined(ELF_EXECUTABLES)        /* Presume standard DOS or OS/2 EXE */
   fseek(stream, 2L, SEEK_SET);
   remainder=fget_word(stream);
   blocks=fget_word(stream);

@@ -1156,6 +1156,10 @@ int main(int argc, char *argv[])
   wait_error(M_CRC_ERROR);
  if(cmd==ARJ_CMD_CHK_INT)
  {
+#ifdef __APPLE__
+  /* postproc.c does not stamp Mach-O executables */
+  error("The integrity check is not available on macOS");
+#endif
   if(archive_name[0]=='\0')
   {
    far_strcpyn((char FAR *)archive_name, (char FAR *)exe_name, FILENAME_MAX);

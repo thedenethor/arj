@@ -1420,7 +1420,13 @@ int main(int argc, char **argv)
  if(skip_lfn)
   lfn_supported=LFN_NOT_SUPPORTED;
  if(chk_integrity)
+ {
+#ifdef __APPLE__
+  /* postproc.c does not stamp Mach-O executables */
+  error("The integrity check is not available on macOS");
+#endif
   exit(check_integrity(rearj_exe));
+ }
  if(help_issued||n_args==0)
  {
   msg_cprintf(0, strform, M_REARJ_COMMANDS);
@@ -1532,7 +1538,13 @@ int main(int argc, char **argv)
      was suggested, but where are we expected to define it under DOS? --
      ASR fix 25/01/2004 */
 #ifdef HAVE_MKDTEMP
-  tmp_dir=mkdtemp("/tmp/arj.XXXXXX"); /* BUGBUG: hardcoded location? */
+  {
+   /* mkdtemp() writes into the template, so it cannot be a literal */
+   static char tmp_template[]="/tmp/arj.XXXXXX"; /* BUGBUG: hardcoded location? */
+
+   if((tmp_dir=mkdtemp(tmp_template))==NULL)
+    error(M_CANT_MKDIR, tmp_template);
+  }
 #else
   tmp_dir=tmpnam(NULL);
   if(file_mkdir(tmp_dir))

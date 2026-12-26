@@ -985,7 +985,7 @@ static void NEAR huf_encode()
  fp_max=fpcount-1;
  if(tree==NULL)
  {
-  if((tree=calloc(treesize+2, sizeof(*tree)))==NULL)
+  if((tree=calloc(treesize+2+MAXMATCH+2, sizeof(*tree)))==NULL)
    error(M_OUT_OF_NEAR_MEMORY);
   #ifdef ASM8086
    ftree=farcalloc_based((unsigned long)treesize+16L, sizeof(*ftree));
@@ -1182,7 +1182,7 @@ static void NEAR huf_encode_m3()
  fp_max=fpcount-1;
  if(tree==NULL)
  {
-  if((tree=calloc(treesize+2, sizeof(*tree)))==NULL)
+  if((tree=calloc(treesize+2+MAXMATCH+2, sizeof(*tree)))==NULL)
    error(M_OUT_OF_NEAR_MEMORY);
   #ifdef ASM8086
    ftree=farcalloc_based((unsigned long)treesize+16L, sizeof(*ftree));
@@ -1560,7 +1560,7 @@ void encode_f()
  fp_max=fpcount-1;
  if(tree==NULL)
  {
-  if((tree=calloc(treesize+2, sizeof(*tree)))==NULL)
+  if((tree=calloc(treesize+2+MAXMATCH+2, sizeof(*tree)))==NULL)
    error(M_OUT_OF_NEAR_MEMORY);
   #ifdef ASM8086
    ftree=farcalloc_based((unsigned long)treesize+16L, sizeof(*ftree));

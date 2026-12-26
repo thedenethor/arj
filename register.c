@@ -66,7 +66,7 @@ _mput_byte(d>>16, p+2);
 _mput_byte(d>>24, p+3);
 #undef _mput_byte
 #else
-*(unsigned long *)p=d;
+*(uint32_t *)p=(uint32_t)d;
 #endif
 }
 
@@ -84,6 +84,16 @@ static void write_reg_data(char *name)
 
  if((stream=fopen(name, m_rbp))==NULL)
   error(M_CANTOPEN, name);
+#ifdef __APPLE__
+ /* Stamping a signed Mach-O would leave it unable to start */
+ {
+  uint32_t magic;
+
+  if(fread(&magic, 1, 4, stream)==4&&magic==0xFEEDFACFUL)
+   error("%s is a Mach-O executable and cannot be stamped on macOS", name);
+  rewind(stream);
+ }
+#endif
  rp_len=strlen(reg_pattern);
  cur_pos=0L;
  while(1)

@@ -26,6 +26,7 @@
 
 #if TARGET==UNIX
  #include <utime.h>
+ #include <errno.h>
  #include <unistd.h>
 #endif
 
@@ -210,10 +211,12 @@ static void create_subdir_tree(char *name)
   strcpy(tmp_name, name);
   tmp_name[nptr-name]='\0';
   #if TARGET==UNIX
-   rc=chmod(tmp_name, 0755);
+   /* chmod() success says nothing about attributes here, and the mode is
+      octal: create each level and carry on if it already exists */
+   if(mkdir(tmp_name, 0755)&&errno!=EEXIST)
+    return;
   #else
    rc=_chmod(tmp_name, 0);
-  #endif
   if(rc==-1)
   {
    #if TARGET!=UNIX&&!defined(__EMX__)
@@ -227,6 +230,7 @@ static void create_subdir_tree(char *name)
   else
    if(!(rc&FATTR_DIREC))
     return;
+  #endif
   nptr++;
  }
 }
@@ -262,7 +266,7 @@ unsigned long mget_dword(char *p)
  return (w1<<16)|w0;
 }
 #else
-#define mget_dword(p) (*(unsigned long *)(p))
+#define mget_dword(p) (*(uint32_t *)(p))
 #endif
 
 unsigned int fget_word()
@@ -385,13 +389,13 @@ static void get_reg_id()
 
 static void find_sfx_header()
 {
- #ifndef ELF_EXECUTABLES
+ #if !defined(ELF_EXECUTABLES)&&!defined(__APPLE__)
   unsigned int remainder, blocks;
  #endif
  unsigned long exe_pos;
 
- /* Hack for MZ executables */
- #ifndef ELF_EXECUTABLES
+ /* Hack for MZ executables. Mach-O, like ELF, is scanned from the start. */
+ #if !defined(ELF_EXECUTABLES)&&!defined(__APPLE__)
   _lseek(aistream, 2L, SEEK_SET);
   remainder=fget_word();
   blocks=fget_word();
@@ -408,7 +412,9 @@ static void find_sfx_header()
     break;
    exe_pos++;
   }
-  if((basic_hdr_size=fget_word())<=HEADERSIZE_MAX)
+  basic_hdr_size=fget_word();
+  /* A zero size would "pass" the CRC check on padding within the stub */
+  if(basic_hdr_size!=0&&basic_hdr_size<=HEADERSIZE_MAX)
   {
    crc32term=CRC_MASK;
    fread_crc(header, basic_hdr_size);
@@ -510,7 +516,8 @@ static int unpack_file()
   if(atstream>=0)
   {
    _close(atstream);
-   if(!overwrite_existing)
+   /* A directory already created for its contents is not a conflict */
+   if(!overwrite_existing&&file_type!=ARJT_DIR)
    {
     skip_file(M_FILE_EXISTS);
     if(!allow_skipping)
@@ -519,6 +526,11 @@ static int unpack_file()
    }
   }
   create_subdir_tree(filename);
+  #if TARGET==UNIX
+   /* create_subdir_tree() misses one-character top level directories */
+   if(file_type==ARJT_DIR)
+    mkdir(filename, 0755);
+  #endif
   if(file_type!=ARJT_DIR&&(atstream=open(filename, O_CREAT|O_TRUNC|O_BINARY|O_RDWR, S_IREAD|S_IWRITE))<0)
   {
    skip_file(M_CANTOPEN_F);

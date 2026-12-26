@@ -596,7 +596,7 @@ int main(int argc, char **argv)
   fputs(pool[tpool].data, ifile);
   free(pool[tpool].data);
   /* ...by the way, flushing the CRC-32 values */
-  fprintf(hfile, "#define %s_CRC32 0x%08lx\n", pool[tpool].name, pool[tpool].crc32);
+  fprintf(hfile, "#define %s_CRC32 0x%08lx\n", pool[tpool].name, (unsigned long)pool[tpool].crc32);
   fprintf(hfile, "extern %cMSGP %s[];\n", pool[tpool].st_class, pool[tpool].name);
  }
  /* Now, put an ending LF to all files */

@@ -42,6 +42,7 @@ REQUIRES_DEF=
 OS_ID="UNIX"
 OS_DEF="-D_UNIX"
 DLL_CFLAGS="-fPIC"
+STRIP_FLAG="-s"
 
 case $host_os in
 linux*)
@@ -63,6 +64,12 @@ interix3*)
 	# not ELF
 	DLL_FLAGS="-shared"
 	DLL_CFLAGS=""
+	;;
+darwin*)
+	# Mach-O: arjcrypt is a dlopen()ed bundle
+	DLL_FLAGS="-bundle"
+	# Apple ld ignores -s with a warning
+	STRIP_FLAG=
 	;;
 *qnx*)
 	AC_DEFINE(ELF_EXECUTABLES)
@@ -99,7 +106,7 @@ sparc*)
 ia64*)
 	AC_DEFINE(ALIGN_POINTERS)
 	;;
-arm*)
+arm*|aarch64*)
 	AC_DEFINE(ALIGN_POINTERS)
 	;;
 hppa*)
@@ -194,6 +201,7 @@ AC_SUBST(OS_DEF)
 AC_SUBST(LIBS)
 AC_SUBST(DYN_LIBS)
 AC_SUBST(LD_STRIP)
+AC_SUBST(STRIP_FLAG)
 AC_SUBST(REGISTER)
 AC_SUBST(TOLERANT_FNMATCH)
 

@@ -60,6 +60,13 @@ static int pp_default(FILE *stream)
  long fsize;
  int c;
 
+#ifdef __APPLE__
+ /* Patching the image would break the code signature, and arm64 macOS kills
+    such executables, so no integrity record is stamped. */
+ printf("Skipped (Mach-O code signature)\n");
+ return(POSTPROC_ERL_SUCCESS);
+#endif
+
  fseek(stream, 0L, SEEK_END);
  fsize=ftell(stream);
  fseek(stream, 0L, SEEK_SET);

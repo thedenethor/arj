@@ -26,6 +26,10 @@ DEBUGHDR(__FILE__)                      /* Debug information block */
 
 #ifdef __APPLE__
  #include <mach-o/loader.h>
+ #if SFX_LEVEL>=ARJ
+  #include <mach-o/getsect.h>
+  #include <mach-o/ldsyms.h>
+ #endif
 #endif
 
 /* Define the ELF magic numbers if not defined yet */
@@ -37,6 +41,8 @@ DEBUGHDR(__FILE__)                      /* Debug information block */
 #endif
 
 #if SFX_LEVEL>=ARJ
+
+#ifndef __APPLE__
 
 /* Local variables */
 
@@ -79,6 +85,8 @@ static void browse(FILE *stream)
  fseek(stream, cur_pos, SEEK_SET);
 }
 
+#endif
+
 /* Writes the contents of a FAR block to the output stream */
 
 static void farblock_output(FILE *stream, char FAR *block, unsigned long len)
@@ -95,6 +103,8 @@ static void farblock_output(FILE *stream, char FAR *block, unsigned long len)
 }
 
 #endif
+
+#if !defined(__APPLE__)||SFX_LEVEL<=ARJSFXV
 
 /* Reads the EXE size from the header */
 
@@ -171,12 +181,28 @@ static unsigned long get_exe_size(FILE *stream)
  #endif
 }
 
+#endif
+
 #if SFX_LEVEL>=ARJ
 
 /* Performs all actions related to picking a block */
 
 static void fetch_block(int num)
 {
+ #ifdef __APPLE__
+  /* MN_xxx order; see SFX_LDFLAGS in the makefile */
+  static const char *sections[]={"__sfxjr", "__sfx", "__sfxv", "__sfxstub"};
+  unsigned long size;
+  uint8_t *data;
+  unsigned int desc_word;
+
+  data=getsectiondata(&_mh_execute_header, "__TEXT", sections[num-1], &size);
+  if(data==NULL||size==0)
+   error(M_CANTREAD);
+  crc32term=CRC_MASK;
+  crc32_for_block((char *)data, size);
+  farblock_output(aostream, (char FAR *)data, size);
+ #else
  FILE *stream;
  unsigned long exe_size;
  int t_num;
@@ -209,6 +235,7 @@ static void fetch_block(int num)
   block_len=(int)min(sizeof(buf), t_pos);
  }
  fclose(stream);
+ #endif
  desc_word=SFXDESC_NONSFX;
  if(create_sfx==SFXCRT_SFX&&multivolume_option)
   desc_word=SFXDESC_SFXV;

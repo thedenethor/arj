@@ -13,6 +13,11 @@ SHELL = @CONFIG_SHELL@
 DYN_LIBS = @DYN_LIBS@
 LIBS = @LIBS@
 REGISTER = @REGISTER@
+SFX_SECTIONS = @SFX_SECTIONS@
+
+# Optional code signing (macOS): make CODESIGN_IDENTITY="Developer ID ..."
+CODESIGN_IDENTITY ?=
+CODESIGN_FLAGS ?= --options runtime --timestamp
 
 # Programs
 
@@ -177,6 +182,11 @@ do-all:	\
 	$(TOOLS_DIR)/packager$x \
         $(MAKE_KEY) \
 	dispose
+ifneq ($(CODESIGN_IDENTITY),)
+	codesign -f -s "$(CODESIGN_IDENTITY)" $(CODESIGN_FLAGS) \
+		$(ARJ_DIR)/arj$x $(ARJCRYPT_DIR)/arjcrypt$d $(REARJ_DIR)/rearj$x \
+		$(REGISTER_DIR)/$(REGISTER)$x $(ARJDISP_DIR)/arjdisp$x
+endif
 
 #
 # Update timestamp file
@@ -336,6 +346,27 @@ ARJ_OBJS = $(patsubst %,$(ARJ_DIR)/%, \
 	   crc16tab.o recovery.o gost.o gost40.o gost_t.o \
 	   externs.o)
 
+ifdef SFX_SECTIONS
+# Mach-O: the SFX modules and the help archive become __TEXT sections, so the
+# signature covers them. A first link without help is used to pack the help.
+SFX_LDFLAGS = \
+	-Wl,-sectcreate,__TEXT,__sfxjr,$(ARJSFXJR_DIR)/arjsfxjr$x \
+	-Wl,-sectcreate,__TEXT,__sfx,$(ARJSFX_DIR)/arjsfx$x \
+	-Wl,-sectcreate,__TEXT,__sfxv,$(ARJSFXV_DIR)/arjsfxv$x \
+	-Wl,-sectcreate,__TEXT,__sfxstub,$(SFXSTUB_DIR)/sfxstub$x
+
+$(ARJ_DIR)/arj$x: $(ARJ_OBJS) \
+		  $(RES_DIR)/$(LOCALE)/arjl.txt $(RES_DIR)/$(LOCALE)/arjs.txt \
+		  $(SFXSTUB_DIR)/sfxstub$x \
+		  $(ARJSFXV_DIR)/arjsfxv$x \
+		  $(ARJSFX_DIR)/arjsfx$x \
+		  $(ARJSFXJR_DIR)/arjsfxjr$x
+	$(CC) $(ALL_CFLAGS) $(LDFLAGS) $(SFX_LDFLAGS) -o $(ARJ_DIR)/arj-nohelp$x $(ARJ_OBJS) $(LIBS) $(DYN_LIBS)
+	rm -f $(BASEDIR)/help.arj
+	$(ARJ_DIR)/arj-nohelp$x a $(BASEDIR)/help.arj -+ -t1f -2e -e -jm -jh65535 -jt $(RES_DIR)/$(LOCALE)/arj?.txt
+	$(CC) $(ALL_CFLAGS) $(LDFLAGS) $(SFX_LDFLAGS) -Wl,-sectcreate,__TEXT,__help,$(BASEDIR)/help.arj -o $@ $(ARJ_OBJS) $(LIBS) $(DYN_LIBS)
+	rm -f $(ARJ_DIR)/arj-nohelp$x
+else
 $(ARJ_DIR)/arj$x: $(ARJ_OBJS) \
 		  $(RES_DIR)/$(LOCALE)/arjl.txt $(RES_DIR)/$(LOCALE)/arjs.txt \
 		  $(TOOLS_DIR)/join$x \
@@ -353,6 +384,7 @@ $(ARJ_DIR)/arj$x: $(ARJ_OBJS) \
 	$(ARJ_DIR)/arj$x a $(BASEDIR)/help.arj -+ -t1f -2e -e -jm -jh65535 -jt $(RES_DIR)/$(LOCALE)/arj?.txt
 	$(TOOLS_DIR)/join $(ARJ_DIR)/arj$x $(BASEDIR)/help.arj
 	$(TOOLS_DIR)/postproc $@
+endif
 
 $(BASEDIR)/fmsg_arj.c $(BASEDIR)/imsg_arj.c $(BASEDIR)/nmsg_arj.c: $(TOOLS_DIR)/msgbind$x $(RESFILE)
 	$(TOOLS_DIR)/msgbind $(RESFILE) msg_arj $(OS_ID) $(PACKAGE) $(LOCALE) $(BASEDIR)

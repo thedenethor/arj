@@ -43,6 +43,7 @@ OS_ID="UNIX"
 OS_DEF="-D_UNIX"
 DLL_CFLAGS="-fPIC"
 STRIP_FLAG="-s"
+SFX_SECTIONS=
 
 case $host_os in
 linux*)
@@ -70,6 +71,8 @@ darwin*)
 	DLL_FLAGS="-bundle"
 	# Apple ld ignores -s with a warning
 	STRIP_FLAG=
+	# Data appended to a Mach-O cannot be code-signed: embed it as sections
+	SFX_SECTIONS=1
 	;;
 *qnx*)
 	AC_DEFINE(ELF_EXECUTABLES)
@@ -202,6 +205,7 @@ AC_SUBST(LIBS)
 AC_SUBST(DYN_LIBS)
 AC_SUBST(LD_STRIP)
 AC_SUBST(STRIP_FLAG)
+AC_SUBST(SFX_SECTIONS)
 AC_SUBST(REGISTER)
 AC_SUBST(TOLERANT_FNMATCH)
 
